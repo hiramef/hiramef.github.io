@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La búsqueda</title>
+<meta name="claude:search" content="Aplicación web de búsqueda del tesoro para el celular. Primero pide responder preguntas de identidad; luego presenta retos (acertijos, mensajes cifrados, sopa de letras, candado numérico, anagramas y código morse) que se desbloquean al llegar físicamente a cada lugar por GPS. Diseño romántico tipo carta, con modo creador para capturar coordenadas.">
+<meta name="theme-color" content="#7d1d3f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tierna, íntima, como una carta sellada.
+   IDEA: un sobre con sello de lacre que se abre etapa por etapa.
+   PICTURE: sello de cera + brújula/ruta punteada en la portada.
+   COLOUR and TYPE: vino #7d1d3f dominante, papel rosado, oro suave de acento; Fraunces + DM Sans.
+   LAYOUT: una columna de 560px, tarjetas tipo papel, botón grande abajo. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7ebe8,#170b11);--paper:light-dark(#fffaf8,#24121b);--ink:light-dark(#2a1420,#f6e9ee);
+--muted:light-dark(#7a5d68,#c4a8b4);--wine:light-dark(#7d1d3f,#e0688f);--wine2:light-dark(#5c1230,#f08aab);
+--gold:light-dark(#b8862f,#e7bf6a);--line:light-dark(#ead6d4,#3a2230);--ok:light-dark(#2f7a55,#6fd39f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700;line-height:1.08;text-wrap:balance;margin:.2em 0 .4em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 24px}
+.hero{text-align:center;padding:18px 0 8px}
+.hero h1{font-size:clamp(32px,9vw,46px);color:var(--wine)}
+.hero p{color:var(--muted);margin:0 auto;max-width:34ch}
+.hero svg{width:min(260px,70vw);height:auto;display:block;margin:0 auto 6px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px 20px;margin:16px 0;box-shadow:0 10px 30px -18px rgba(90,20,45,.45)}
+.card h2{font-size:clamp(24px,6.5vw,32px)}
+.eti{font-size:13px;font-weight:700;color:var(--wine);margin:0 0 4px;letter-spacing:.01em}
+.muted{color:var(--muted)}
+.texto{font-size:17px;margin:.4em 0 .8em}
+.texto strong{color:var(--wine2)}
+input.campo{width:100%;font:inherit;font-size:17px;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin:10px 0}
+input.campo:focus{outline:3px solid color-mix(in srgb,var(--wine) 35%,transparent);border-color:var(--wine)}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--wine);color:#fff;font:700 17px "DM Sans",sans-serif;cursor:pointer;margin-top:8px;transition:transform .15s}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.6}
+.btn.sec{background:transparent;color:var(--wine);border:1.5px solid var(--wine)}
+.btn:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.msg{min-height:1.4em;margin:10px 0 0;font-weight:500}
+.msg.err{color:var(--wine2)}.msg.ok{color:var(--ok)}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.oculto{display:none!important}
+.prog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px;font-size:14px;color:var(--muted)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dots i.ok{background:var(--wine)}.dots i.act{background:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
+.sello{width:74px;height:74px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#b8355f,#6a1433 70%);color:#ffe7ee;font:700 30px Fraunces,serif;box-shadow:inset 0 -4px 8px rgba(0,0,0,.3),0 6px 14px -6px rgba(90,20,45,.6)}
+.pista{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15.5px}
+.pista summary{cursor:pointer;font-weight:700;color:var(--wine)}
+.pista.bloq{color:var(--muted)}
+.premio{text-align:center}.premio img{max-width:100%;border-radius:14px;margin:10px 0}
+.carta{font-family:Fraunces,Georgia,serif;font-size:18px;line-height:1.6;text-align:left}
+.firma{text-align:right;font-style:italic;color:var(--wine)}
+.recuerdos{list-style:none;padding:0;margin:10px 0 0;text-align:left}.recuerdos li{padding:8px 0;border-top:1px solid var(--line)}
+</style>
+<style>
+/* retos */
+.cifra{font:600 19px/1.9 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;word-spacing:.35em;background:var(--bg);border-radius:12px;padding:14px;overflow-wrap:anywhere;color:var(--wine2)}
+.tabla{overflow-x:auto;margin-top:10px}.tabla table{border-collapse:collapse;font:11px ui-monospace,monospace}
+.tabla td{width:15px;height:15px;text-align:center;padding:0}.tabla tr:first-child td,.tabla td:first-child{color:var(--wine);font-weight:700}
+.sopa{display:grid;gap:3px;margin:8px 0;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sopa button{aspect-ratio:1;border:0;border-radius:6px;background:var(--bg);color:var(--ink);font:700 clamp(12px,4vw,17px) "DM Sans",sans-serif;padding:0;cursor:pointer;transition:background .25s,color .25s}
+.sopa button.sel{background:var(--gold);color:#2a1420}
+.sopa button.msgl{background:var(--wine)!important;color:#fff!important}
+.palabras{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.palabras span{padding:4px 10px;border-radius:20px;border:1px solid var(--line);font-size:14px;font-weight:500}
+.palabras span.hallada{text-decoration:line-through;color:var(--muted);background:var(--bg)}
+.revelado{font:700 18px Fraunces,serif;color:var(--wine);text-align:center;margin:12px 0 0}
+.candado{text-align:center}.candado .ico{font-size:44px;line-height:1}
+.digitos{display:flex;justify-content:center;gap:8px;margin:12px 0}
+.digitos span{width:46px;height:58px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font:700 26px ui-monospace,monospace;background:var(--bg)}
+.candado.abierto .digitos span{border-color:var(--ok);color:var(--ok)}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:0 auto}
+.teclado button{min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 22px "DM Sans",sans-serif;cursor:pointer}
+.teclado button:active{background:var(--line)}
+.fichas{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:52px;margin:10px 0;padding:8px;border-radius:12px}
+.fichas.resp{background:var(--bg);border:1.5px dashed var(--line)}
+.fichas button{width:42px;height:46px;border-radius:9px;border:0;background:var(--wine);color:#fff;font:700 20px Fraunces,serif;cursor:pointer}
+.fichas.resp button{background:var(--gold);color:#2a1420}
+.morse{font:700 24px/1.7 ui-monospace,monospace;letter-spacing:.08em;word-spacing:.4em;text-align:center;background:var(--bg);border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.luz{width:22px;height:22px;border-radius:50%;margin:10px auto;background:var(--line);transition:background .03s}
+.luz.on{background:var(--gold);box-shadow:0 0 18px var(--gold)}
+/* creador */
+#creador{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom));font-size:14px;max-height:70vh;overflow:auto}
+#creador button,#creador select{font:inherit;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;margin:4px 4px 4px 0}
+#creador label{display:block;margin:6px 0}
+.mono{font:13px ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.confeti{position:fixed;top:-20px;z-index:30;pointer-events:none;width:9px;height:14px;border-radius:2px;animation:caer linear forwards}
+@keyframes caer{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<div id="app"></div>
+
+<script>
+{
+/* =====================================================================
+   CONFIGURACIÓN — edita solo esta parte
+   - Para capturar coordenadas abre la página con  ?creador=TU_CLAVE
+     (ej. mipagina.html?creador=tesoro2026) estando en cada lugar.
+   - Respuestas: no importan mayúsculas, acentos ni signos.
+   - Las coordenadas de ejemplo son de prueba: REEMPLÁZALAS.
+   ===================================================================== */
+const CONFIG = {
+  id: "cumple-v1",                 // cámbialo si quieres reiniciar el progreso guardado
+  titulo: "Busqueda del tesoro",
+  subtitulo: "Una búsqueda del tesoro hecha solo para ti. Nadie más puede jugarla.",
+  nombre: "amor",
+  firma: "— Con todo mi corazón, H.",
+  inicio: null,                    // ej. "2026-12-20T10:00:00" para bloquear hasta esa hora
+  radioPorDefecto: 80,             // metros de margen para cada lugar
+  toleranciaMaxPrecision: 40,      // metros extra que se perdonan por mala señal GPS
+  pistasDeTemperatura: true,       // "fría / tibia / caliente" si no está en el lugar
+  claveCreador: "tesoro2026",
+
+  identidad: {
+    intro: "Antes de empezar necesito asegurarme de que eres tú. Responde lo que solo tú sabrías.",
+    preguntas: [
+      { pregunta: "¿Cuál fue la primer comida que preparamos juntos?", respuestas: ["sushi"], pista: "Va enrollado." },
+      { pregunta: "¿Qué apodo ridículo tenemos?", respuestas: ["cochita pechocha"]},
+      { pregunta: "¿Cuál es nuestro record en una sola vuelta?", respuestas: ["15", "16"] }
+    ]
+  },
+
+  etapas: [
+    {
+      titulo: "El punto de partida",
+      tipo: "acertijo",
+      texto: "Todo viaje empieza en algún lugar.\nNo soy el centro de la ciudad, pero mi nombre presume que lo soy.\n\n**¿Dónde estoy?** Ve, y cuando llegues toca el botón.",
+      ubicacion: { lat: 21.865936, lng: -102.298892, radio: 80 },
+      pistas: [
+        { minutos: 10, texto: "Mi nombre significa «la principal», «la del centro»." },
+        { minutos: 20, texto: "Central." }
+      ],
+      premio: { titulo: "Arrancamos", mensaje: "Bienvenida a tierras Hidrocalidas, amor mio." }
+    },
+    {
+      titulo: "Sopa del sabor",
+      tipo: "sopa",
+      palabras: ["DORADO", "BLANDO", "TORTA", "BURRITO", "SALSA", "PIÑA", "HABANERO", "PLANCHA"],
+      mensaje: "Sabor Hidrocalido",
+      tamano: 12,
+      texto: "Encuentra las 8 palabras: pueden ir en cualquier dirección, al revés o en diagonal. Toca la primera letra y luego la última. Cuando las tengas todas, las letras que sobran te dirán a dónde ir.",
+      destino: "Ve a **Las Planchitas** y toca el botón cuando llegues.",
+      ubicacion: { lat: 21.860066, lng: -102.298576, radio: 70 },
+      pistas: [
+        { minutos: 12, texto: "Todas las palabras tienen que ver con el lugar. Algunas van de derecha a izquierda o de abajo hacia arriba." },
+        { minutos: 25, texto: "El lugar se llama como un diminutivo de «plancha»." }
+      ],
+      premio: { titulo: "Bien calientito", mensaje: "Vale por un desayuno en el lugar." }
+    },
+    {
+      titulo: "Una época como apellido",
+      tipo: "anagrama",
+      palabra: "COLONIAL",
+      texto: "Nací en tiempos de virreyes, patios con fuente y balcones de hierro forjado.\nHoy llevo esa época como nombre.\n\nOrdena las letras para descubrir a dónde ir.",
+      destino: "Ve a **La Colonial** y toca el botón cuando llegues.",
+      ubicacion: { lat: 21.859222, lng: -102.304288, radio: 80 },
+      pistas: [{ minutos: 8, texto: "Son 8 letras y empieza con C." }],
+      premio: { titulo: "Tercera parada", mensaje: "Vale por una chaskafruta." }
+    },
+    {
+      titulo: "El candado",
+      tipo: "candado",
+      codigo: "311024",
+      texto: "Mi corazón tiene cerradura. El código son **cuatro dígitos**:\nel día de nuestro primer beso (DD) seguido del mes (MM) y año (AA).",
+      destino: "Abierto. ¿Quién en su sano juicio iría a un lugar de bombas?",
+      ubicacion: { lat: 21.918425, lng: -102.314320, radio: 80 },
+      pistas: [
+        { minutos: 10, texto: "Vamos con el buen chuy." },
+        { minutos: 20, texto: "Avenida Universidad." }
+      ],
+      premio: { titulo: "Para terminar detonando.", mensaje: "Vale por unas bombas." }
+    },
+    {
+      titulo: "El rugido",
+      tipo: "morse",
+      mensaje: "Busca al tigre en japones",
+      texto: "Este mensaje late como un corazón. Léelo o escúchalo (sube el volumen).\nCuando sepas qué dice, piensa dónde vive ese tigre: ahí el arroz se enrolla.",
+      ubicacion: { lat: 21.885354, lng: -102.291329, radio: 70 },
+      pistas: [
+        { minutos: 10, texto: "Es código morse: punto = corto, raya = largo, / separa palabras." },
+        { minutos: 20, texto: "Tigre en japonés se dice «tora»." },
+        { minutos: 30, texto: "Sushi." }
+      ],
+      premio: { titulo: "Ruge el tigre", mensaje: "Vale por una comida." }
+    },
+    {
+      titulo: "El mensaje del maquinista",
+      tipo: "cifrado",
+      metodo: "vigenere",
+      clave: "MOTA",
+      mensaje: "Donde los trenes descansan y tres siglos se dan la mano",
+      texto: "Último reto. Este mensaje viene cifrado con **Vigenère**. La clave tiene cuatro letras: algo con lo que podemos volar.",
+      mostrarTabla: true,
+      ubicacion: { lat: 21.886295, lng: -102.280090, radio: 150 },
+      pistas: [
+        { minutos: 10, texto: "Cada letra se recorre tantas posiciones como vale la letra de la clave que le toca (A=0, B=1, C=2…)."},
+        { minutos: 20, texto: "La primera palabra es DONDE." },
+        { minutos: 35, texto: "Un siglo es una centuria." }
+      ],
+      premio: { titulo: "Llegaste", mensaje: "Paseo Navideño." }
+    }
+  ],
+
+  final: {
+    titulo: "Felicidades",
+    carta: "Si estás leyendo esto, resolviste todo. No me sorprende: siempre has sido muy lista.\n\nCada lugar de hoy guarda un pedazo de nosotros, y quería que este año lo cerraramos recorriéndolos.\n\nGracias por existir, por reírte de mis chistes malos y por elegirme todos los días.\n\nTe amo."
+  }
+};
+/* ================== FIN DE LA CONFIGURACIÓN ================== */
+
+const app = document.getElementById('app');
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const CREADOR = params.get('creador') === CONFIG.claveCreador || location.hash === '#demo';
+const KEY = 'tesoro_' + CONFIG.id;
+const GATED = ['sopa', 'candado', 'anagrama'];
+const ETIQ = { acertijo: 'Acertijo', cifrado: 'Mensaje cifrado', sopa: 'Sopa de letras', candado: 'Candado', anagrama: 'Anagrama', morse: 'Código morse' };
+let tick = null, crAbierto = false;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+const sinAcentos = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
+const norm = s => sinAcentos(s).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const mayus = s => sinAcentos(s).toUpperCase();
+const soloLetras = s => mayus(s).replace(/[^A-Z]/g, '');
+
+function nuevo() { return { verificado: false, intro: false, pregunta: 0, fallos: 0, etapa: 0, fase: 'reto', inicioEtapa: null, sopa: {}, terminado: false, simular: false }; }
+function cargar() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return Object.assign(nuevo(), s); } catch (e) {} return nuevo(); }
+function guardar() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+let S = cargar();
+
+/* ---------- utilidades ---------- */
+function semilla(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
+function rng(str) { let a = semilla(str); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function distancia(a, b, c, d) { const R = 6371000, r = x => x * Math.PI / 180; const dl = r(c - a), dg = r(d - b); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+function vibrar(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+function sacudir(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); vibrar(120); }
+function confeti(n) {
+  const cols = ['#7d1d3f', '#e0688f', '#e7bf6a', '#f6d3dd', '#b8862f'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i'); c.className = 'confeti';
+    c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length];
+    c.style.animationDuration = (2.2 + Math.random() * 2) + 's'; c.style.animationDelay = Math.random() * .6 + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 5000);
+  }
+}
+function fmtTiempo(min) { const s = Math.max(0, Math.ceil(min * 60)); const m = Math.floor(s / 60); return m >= 1 ? m + ' min' : s + ' s'; }
+
+function obtenerPosicion() {
+  return new Promise((res, rej) => {
+    if (!window.isSecureContext) return rej({ code: 'https' });
+    if (!navigator.geolocation) return rej({ code: 'nogeo' });
+    let mejor = null, listo = false, id;
+    const fin = () => { if (listo) return; listo = true; navigator.geolocation.clearWatch(id); clearTimeout(t); mejor ? res(mejor) : rej({ code: 3 }); };
+    id = navigator.geolocation.watchPosition(p => {
+      if (!mejor || p.coords.accuracy < mejor.coords.accuracy) mejor = p;
+      if (p.coords.accuracy <= 15) fin();
+    }, err => { if (!mejor && !listo) { listo = true; navigator.geolocation.clearWatch(id); clearTimeout(t); rej(err); } },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+    const t = setTimeout(fin, 9000);
+  });
+}
+function errorGeo(e) {
+  if (e.code === 'https') return 'La página debe abrirse desde un enlace https:// para poder usar tu ubicación.';
+  if (e.code === 'nogeo') return 'Este navegador no permite usar la ubicación.';
+  if (e.code === 1) return 'Necesito permiso de ubicación. Actívalo para esta página en los ajustes del navegador y vuelve a intentar.';
+  if (e.code === 2) return 'No encuentro señal de GPS. Activa la ubicación del teléfono y sal a cielo abierto.';
+  return 'No pude ubicarte a tiempo. Espera unos segundos en un lugar abierto y vuelve a intentar.';
+}
+function temperatura(d, r) {
+  if (!CONFIG.pistasDeTemperatura) return 'Aún no estás en el lugar correcto.';
+  if (d > 5000) return 'Congelada. Estás muy, muy lejos.';
+  if (d > 1500) return 'Fría. Todavía te falta bastante.';
+  if (d > 500) return 'Tibia… vas por buen camino.';
+  if (d > r * 2) return '¡Caliente! Ya casi.';
+  return '¡Hirviendo! Estás a unos pasos. Muévete un poco y reintenta.';
+}
+
+/* ---------- pantallas ---------- */
+function render() {
+  clearInterval(tick);
+  if (CONFIG.inicio && Date.now() < new Date(CONFIG.inicio).getTime() && !CREADOR) pantallaEspera();
+  else if (!S.verificado) pantallaIdentidad();
+  else if (S.intro) pantallaIntro();
+  else if (S.terminado) pantallaFinal();
+  else if (S.fase === 'premio') pantallaPremio(CONFIG.etapas[S.etapa]);
+  else pantallaEtapa(CONFIG.etapas[S.etapa]);
+  panelCreador();
+}
+
+const HERO_SVG = `<svg viewBox="0 0 260 120" aria-hidden="true"><path d="M20 95 C 70 20, 120 110, 165 50 S 230 40, 240 22" fill="none" stroke="var(--wine)" stroke-width="2.5" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="20" cy="95" r="6" fill="var(--gold)"/><g transform="translate(240 22)"><path d="M0 -6 L6 0 L0 6 L-6 0Z" fill="var(--wine)"/><path d="M-9 -9 L9 9 M9 -9 L-9 9" stroke="var(--wine)" stroke-width="3" stroke-linecap="round"/></g><g transform="translate(118 64)"><circle r="20" fill="var(--paper)" stroke="var(--gold)" stroke-width="2.5"/><path d="M0 -15 L5 0 L0 15 L-5 0Z" fill="var(--wine)"/><path d="M0 0 L5 0 L0 15Z" fill="var(--gold)"/></g></svg>`;
+
+function pantallaEspera() {
+  const meta = new Date(CONFIG.inicio).getTime();
+  app.innerHTML = `<header class="hero">${HERO_SVG}<h1>${esc(CONFIG.titulo)}</h1><p>Todavía no es momento. La búsqueda se abre en:</p></header><section class="card" style="text-align:center"><h2 id="cuenta"></h2></section>`;
+  const upd = () => { const f = meta - Date.now(); if (f <= 0) return render(); const d = Math.floor(f / 864e5), h = Math.floor(f / 36e5) % 24, m = Math.floor(f / 6e4) % 60, s = Math.floor(f / 1e3) % 60; $('#cuenta').textContent = (d ? d + 'd ' : '') + `${h}h ${m}m ${s}s`; };
+  upd(); tick = setInterval(upd, 1000);
+}
+
+function pantallaIdentidad() {
+  const id = CONFIG.identidad, q = id.preguntas[S.pregunta];
+  app.innerHTML = `<header class="hero">${HERO_SVG}<h1>${esc(CONFIG.titulo)}</h1><p>${esc(CONFIG.subtitulo)}</p></header>
+  <section class="card" id="c"><p class="eti">Verificación de identidad · ${S.pregunta + 1} de ${id.preguntas.length}</p>
+  ${S.pregunta === 0 ? `<p class="muted">${esc(id.intro)}</p>` : ''}
+  <h2>${esc(q.pregunta)}</h2>
+  <form id="f"><input class="campo" id="r" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tu respuesta"><button class="btn">Comprobar</button></form>
+  <p class="msg err" id="m">${S.fallos >= 3 && q.pista ? 'Pista: ' + esc(q.pista) : ''}</p></section>`;
+  const frases = ['Mmm… ¿segura que eres tú?', 'Impostora detectada (o error de dedo). Otra vez.', 'Respira y piénsalo con calma.'];
+  $('#f').onsubmit = ev => {
+    ev.preventDefault();
+    const v = norm($('#r').value);
+    if (!v) return;
+    if (q.respuestas.some(a => norm(a) === v)) {
+      S.pregunta++; S.fallos = 0;
+      if (S.pregunta >= id.preguntas.length) { S.verificado = true; S.intro = true; }
+      guardar(); render();
+    } else {
+      S.fallos++; guardar(); sacudir($('#c'));
+      $('#m').textContent = S.fallos >= 3 && q.pista ? 'Pista: ' + q.pista : frases[(S.fallos - 1) % frases.length];
+      $('#r').select();
+    }
+  };
+}
+
+function pantallaIntro() {
+  app.innerHTML = `<header class="hero"><div class="sello">✓</div><h1>Hola, ${esc(CONFIG.nombre)}</h1><p>Identidad confirmada. Eres tú.</p></header>
+  <section class="card"><p class="eti">Cómo funciona</p>
+  <p class="texto">Hay <strong>${CONFIG.etapas.length} retos</strong>. Cada uno esconde un lugar. Resuélvelo, ve hasta allá y toca <strong>«Estoy aquí»</strong>: si estás cerca, se abre tu premio y el siguiente reto.</p>
+  <p class="texto">Cuando te lo pida, permite el acceso a tu ubicación. Si te atoras, las pistas se van liberando con el tiempo.</p>
+  <button class="btn" id="go">Empezar la búsqueda</button></section>`;
+  $('#go').onclick = () => { S.intro = false; S.inicioEtapa = Date.now(); guardar(); render(); };
+}
+
+function progreso() {
+  const n = CONFIG.etapas.length;
+  return `<div class="prog"><span>Reto ${S.etapa + 1} de ${n}</span><div class="dots">${CONFIG.etapas.map((_, i) => `<i class="${i < S.etapa || (i === S.etapa && S.fase === 'premio') ? 'ok' : i === S.etapa ? 'act' : ''}"></i>`).join('')}</div></div>`;
+}
+
+function pantallaEtapa(e) {
+  if (!S.inicioEtapa) { S.inicioEtapa = Date.now(); guardar(); }
+  const gated = GATED.includes(e.tipo), resuelto = !gated || S.fase === 'destino';
+  app.innerHTML = `${progreso()}
+  <section class="card" id="c"><p class="eti">${ETIQ[e.tipo] || 'Reto'}</p><h2>${esc(e.titulo)}</h2>
+  ${e.texto ? `<p class="texto">${fmt(e.texto)}</p>` : ''}<div id="reto"></div></section>
+  <section class="card ${resuelto ? '' : 'oculto'}" id="dest">
+  ${gated && e.destino ? `<p class="eti">Tu destino</p><p class="texto">${fmt(e.destino)}</p>` : ''}
+  <button class="btn" id="aqui">Estoy aquí</button><p class="msg" id="gm"></p></section>
+  <section class="card" id="pistas"></section>`;
+  const solve = () => { S.fase = 'destino'; guardar(); vibrar([60, 40, 60]); setTimeout(() => { $('#dest').classList.remove('oculto'); $('#dest').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 900); };
+  ({ acertijo: () => {}, cifrado: retoCifrado, sopa: retoSopa, candado: retoCandado, anagrama: retoAnagrama, morse: retoMorse }[e.tipo] || (() => {}))(e, $('#reto'), resuelto, solve);
+  $('#aqui').onclick = () => verificar(e);
+  pintarPistas(e); tick = setInterval(() => pintarPistas(e), 15000);
+}
+
+function pintarPistas(e) {
+  const box = $('#pistas'); if (!box) return;
+  if (!e.pistas || !e.pistas.length) { box.remove(); return; }
+  const abiertas = [...box.querySelectorAll('details[open]')].map(d => d.dataset.i);
+  const t = (Date.now() - S.inicioEtapa) / 60000;
+  box.innerHTML = `<p class="eti">Pistas</p>` + e.pistas.map((p, i) => (p.minutos - t <= 0 || CREADOR)
+    ? `<details class="pista" data-i="${i}" ${abiertas.includes(String(i)) ? 'open' : ''}><summary>Pista ${i + 1}</summary><p>${fmt(p.texto)}</p></details>`
+    : `<div class="pista bloq">Pista ${i + 1} · se libera en ${fmtTiempo(p.minutos - t)}</div>`).join('');
+}
+
+async function verificar(e) {
+  const b = $('#aqui'), m = $('#gm');
+  const exito = () => { S.fase = 'premio'; guardar(); vibrar([100, 60, 100, 60, 200]); render(); window.scrollTo(0, 0); };
+  if (CREADOR && S.simular) return exito();
+  b.disabled = true; b.textContent = 'Buscando tu señal…'; m.className = 'msg'; m.textContent = '';
+  try {
+    const p = await obtenerPosicion();
+    const d = distancia(p.coords.latitude, p.coords.longitude, e.ubicacion.lat, e.ubicacion.lng);
+    const r = e.ubicacion.radio || CONFIG.radioPorDefecto;
+    if (d <= r + Math.min(p.coords.accuracy || 0, CONFIG.toleranciaMaxPrecision)) return exito();
+    m.className = 'msg err';
+    m.innerHTML = esc(temperatura(d, r)) + (CREADOR ? `<br><small>(creador: ${Math.round(d)} m, precisión ±${Math.round(p.coords.accuracy)} m, radio ${r} m)</small>` : '');
+    sacudir($('#dest'));
+  } catch (err) { m.className = 'msg err'; m.textContent = errorGeo(err); }
+  b.disabled = false; b.textContent = 'Estoy aquí';
+}
+
+function pantallaPremio(e) {
+  const p = e.premio || {}, ultima = S.etapa === CONFIG.etapas.length - 1;
+  app.innerHTML = `${progreso()}<section class="card premio"><div class="sello">✦</div><p class="eti">¡Lo encontraste!</p>
+  <h2>${esc(p.titulo || '¡Bien hecho!')}</h2>${p.imagen ? `<img src="${esc(p.imagen)}" alt="">` : ''}
+  ${p.mensaje ? `<p class="texto">${fmt(p.mensaje)}</p>` : ''}
+  <button class="btn" id="sig">${ultima ? 'Abrir el final' : 'Siguiente reto'}</button></section>`;
+  confeti(45);
+  $('#sig').onclick = () => { if (ultima) S.terminado = true; else { S.etapa++; S.fase = 'reto'; S.inicioEtapa = Date.now(); } guardar(); render(); window.scrollTo(0, 0); };
+}
+
+function pantallaFinal() {
+  const f = CONFIG.final;
+  app.innerHTML = `<header class="hero"><div class="sello">♥</div><h1>${esc(f.titulo)}</h1></header>
+  <section class="card"><div class="carta">${fmt(f.carta)}</div><p class="firma">${esc(CONFIG.firma)}</p></section>
+  <section class="card"><p class="eti">Lo que encontraste hoy</p><ul class="recuerdos">${CONFIG.etapas.map(e => `<li><strong>${esc(e.titulo)}</strong> · ${esc((e.premio || {}).titulo || '')}</li>`).join('')}</ul></section>`;
+  confeti(90); setTimeout(() => confeti(60), 1800);
+}
+
+/* ---------- retos ---------- */
+function cifrar(e) {
+  const t = mayus(e.mensaje);
+  if (e.metodo === 'cesar') { const n = ((e.desplazamiento || 3) % 26 + 26) % 26; return [...t].map(c => c >= 'A' && c <= 'Z' ? String.fromCharCode((c.charCodeAt(0) - 65 + n) % 26 + 65) : c).join(''); }
+  const k = soloLetras(e.clave || 'A'); let j = 0;
+  return [...t].map(c => { if (c < 'A' || c > 'Z') return c; const s = k.charCodeAt(j++ % k.length) - 65; return String.fromCharCode((c.charCodeAt(0) - 65 + s) % 26 + 65); }).join('');
+}
+function retoCifrado(e, el) {
+  let tabla = '';
+  if (e.mostrarTabla && e.metodo !== 'cesar') {
+    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    tabla = `<details class="pista"><summary>Ver tabla de Vigenère</summary><div class="tabla"><table><tr><td></td>${[...A].map(c => `<td>${c}</td>`).join('')}</tr>${[...A].map((r, i) => `<tr><td>${r}</td>${[...A].map((_, j) => `<td>${A[(i + j) % 26]}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
+  }
+  el.innerHTML = `<div class="cifra">${esc(cifrar(e))}</div>${tabla}`;
+}
+
+function generarSopa(e, idx) {
+  const W = e.palabras.map(soloLetras), M = soloLetras(e.mensaje);
+  const DIR = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
+  let n = Math.max(e.tamano || 10, ...W.map(w => w.length));
+  for (let it = 0; it < 400; it++) {
+    const r = rng(CONFIG.id + '|' + idx + '|' + it);
+    const g = Array(n * n).fill(null); let ok = true;
+    for (const w of [...W].sort((a, b) => b.length - a.length)) {
+      let puesto = false;
+      for (let k = 0; k < 400 && !puesto; k++) {
+        const [dr, dc] = DIR[Math.floor(r() * 8)], r0 = Math.floor(r() * n), c0 = Math.floor(r() * n);
+        const r1 = r0 + dr * (w.length - 1), c1 = c0 + dc * (w.length - 1);
+        if (r1 < 0 || r1 >= n || c1 < 0 || c1 >= n) continue;
+        let cabe = true;
+        for (let i = 0; i < w.length; i++) { const v = g[(r0 + dr * i) * n + c0 + dc * i]; if (v !== null && v !== w[i]) { cabe = false; break; } }
+        if (!cabe) continue;
+        for (let i = 0; i < w.length; i++) g[(r0 + dr * i) * n + c0 + dc * i] = w[i];
+        puesto = true;
+      }
+      if (!puesto) { ok = false; break; }
+    }
+    const vac = []; g.forEach((v, i) => v === null && vac.push(i));
+    if (!ok || vac.length < M.length) { if (it % 25 === 24) n++; continue; }
+    const msg = vac.slice(0, M.length);
+    msg.forEach((p, i) => g[p] = M[i]);
+    vac.slice(M.length).forEach(p => g[p] = 'ABCDEFGHIJLMNOPRSTUVZ'[Math.floor(r() * 21)]);
+    return { n, g, msg, W };
+  }
+  throw new Error('No se pudo generar la sopa: usa un tamaño mayor.');
+}
+function retoSopa(e, el, resuelto, solve) {
+  const idx = S.etapa, sp = generarSopa(e, idx);
+  const hall = S.sopa[idx] = S.sopa[idx] || [];
+  let sel = null;
+  el.innerHTML = `<div class="sopa" style="grid-template-columns:repeat(${sp.n},minmax(0,1fr))">${sp.g.map((c, i) => `<button data-i="${i}" aria-label="${c}">${c}</button>`).join('')}</div>
+  <div class="palabras">${e.palabras.map((p, i) => `<span data-w="${sp.W[i]}">${esc(p)}</span>`).join('')}</div><p class="revelado" id="rev"></p>`;
+  const cells = el.querySelectorAll('.sopa button');
+  const pintar = (animar) => {
+    cells.forEach(b => { b.style.background = ''; b.style.color = ''; b.classList.remove('sel', 'msgl'); });
+    hall.forEach((h, k) => h.cells.forEach(i => { cells[i].style.background = `hsl(${(k * 47 + 330) % 360} 60% 72% / .55)`; }));
+    if (sel !== null) cells[sel].classList.add('sel');
+    el.querySelectorAll('.palabras span').forEach(s => s.classList.toggle('hallada', hall.some(h => h.w === s.dataset.w)));
+    if (hall.length >= sp.W.length) {
+      sp.msg.forEach((i, k) => animar ? setTimeout(() => cells[i].classList.add('msgl'), k * 70) : cells[i].classList.add('msgl'));
+      const t = mayus(e.mensaje).replace(/[^A-Z ]/g, '');
+      setTimeout(() => $('#rev').textContent = t, animar ? sp.msg.length * 70 : 0);
+    }
+  };
+  el.querySelector('.sopa').onclick = ev => {
+    const b = ev.target.closest('button'); if (!b || hall.length >= sp.W.length) return;
+    const i = +b.dataset.i;
+    if (sel === null || sel === i) { sel = sel === i ? null : i; return pintar(); }
+    const r0 = Math.floor(sel / sp.n), c0 = sel % sp.n, r1 = Math.floor(i / sp.n), c1 = i % sp.n;
+    const dr = Math.sign(r1 - r0), dc = Math.sign(c1 - c0), len = Math.max(Math.abs(r1 - r0), Math.abs(c1 - c0)) + 1;
+    if (!(r0 === r1 || c0 === c1 || Math.abs(r1 - r0) === Math.abs(c1 - c0))) { sel = i; return pintar(); }
+    const ruta = Array.from({ length: len }, (_, k) => (r0 + dr * k) * sp.n + c0 + dc * k);
+    const s = ruta.map(p => sp.g[p]).join(''), inv = [...s].reverse().join('');
+    const w = sp.W.find(x => (x === s || x === inv) && !hall.some(h => h.w === x));
+    sel = null;
+    if (w) { hall.push({ w, cells: ruta }); guardar(); vibrar(40); pintar(true); if (hall.length >= sp.W.length) solve(); }
+    else { sacudir(el.querySelector('.sopa')); pintar(); }
+  };
+  pintar(false);
+}
+
+function retoCandado(e, el, resuelto, solve) {
+  const code = String(e.codigo), L = code.length; let v = resuelto ? code : '';
+  const dibujar = () => {
+    el.innerHTML = `<div class="candado ${resuelto ? 'abierto' : ''}"><div class="ico">${resuelto ? '🔓' : '🔒'}</div>
+    <div class="digitos">${Array.from({ length: L }, (_, i) => `<span>${esc(v[i] || '')}</span>`).join('')}</div>
+    ${resuelto ? '' : `<div class="teclado">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, 'OK'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div>`}</div>`;
+    if (resuelto) return;
+    el.querySelector('.teclado').onclick = ev => {
+      const k = ev.target.closest('button')?.dataset.k; if (k == null) return;
+      if (k === '⌫') v = v.slice(0, -1);
+      else if (k === 'OK') { if (v === code) { resuelto = true; dibujar(); return solve(); } sacudir(el.querySelector('.digitos')); v = ''; }
+      else if (v.length < L) v += k;
+      el.querySelectorAll('.digitos span').forEach((s, i) => s.textContent = v[i] || '');
+    };
+  };
+  dibujar();
+}
+
+function retoAnagrama(e, el, resuelto, solve) {
+  const w = soloLetras(e.palabra);
+  let pool = [...w].map((c, i) => ({ c, i })); const r = rng(CONFIG.id + w);
+  do { for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } } while (pool.map(x => x.c).join('') === w && w.length > 1);
+  let resp = resuelto ? [...w].map((c, i) => ({ c, i })) : [];
+  if (resuelto) pool = [];
+  const dibujar = () => {
+    el.innerHTML = `<div class="fichas resp" id="ar">${resp.map((x, k) => `<button data-k="${k}">${x.c}</button>`).join('')}</div>
+    <div class="fichas" id="ap">${pool.map((x, k) => `<button data-k="${k}">${x.c}</button>`).join('')}</div>`;
+    if (resuelto) return;
+    $('#ap').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; resp.push(pool.splice(+b.dataset.k, 1)[0]); revisar(); };
+    $('#ar').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; pool.push(resp.splice(+b.dataset.k, 1)[0]); dibujar(); };
+  };
+  const revisar = () => {
+    dibujar();
+    if (resp.length === w.length) {
+      if (resp.map(x => x.c).join('') === w) { resuelto = true; dibujar(); solve(); }
+      else sacudir($('#ar'));
+    }
+  };
+  dibujar();
+}
+
+const MORSE = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', 0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
+function retoMorse(e, el) {
+  const code = mayus(e.mensaje).replace(/[^A-Z0-9 ]/g, '').split(' ').filter(Boolean).map(w => [...w].map(c => MORSE[c]).join(' ')).join(' / ');
+  el.innerHTML = `<div class="morse">${esc(code.replace(/\./g, '·').replace(/-/g, '—'))}</div><div class="luz" id="luz"></div><button class="btn sec" id="play">Escuchar el mensaje</button>`;
+  let sonando = false;
+  $('#play').onclick = () => {
+    if (sonando) return; sonando = true;
+    let ctx = null, osc, g;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); osc = ctx.createOscillator(); g = ctx.createGain(); osc.frequency.value = 620; g.gain.value = 0; osc.connect(g).connect(ctx.destination); osc.start(); } catch (err) { ctx = null; }
+    const u = 90; let t = 0; const ev = [];
+    for (const ch of code) {
+      if (ch === '.' || ch === '-') { const d = (ch === '.' ? 1 : 3) * u; ev.push([t, d]); t += d + u; }
+      else t += 2 * u;
+    }
+    const t0 = ctx ? ctx.currentTime + .1 : 0;
+    ev.forEach(([s, d]) => {
+      if (ctx) { g.gain.setValueAtTime(.25, t0 + s / 1000); g.gain.setValueAtTime(0, t0 + (s + d) / 1000); }
+      setTimeout(() => { const l = $('#luz'); l && l.classList.add('on'); }, s + 100);
+      setTimeout(() => { const l = $('#luz'); l && l.classList.remove('on'); }, s + d + 100);
+    });
+    setTimeout(() => { sonando = false; try { osc && osc.stop(); ctx && ctx.close(); } catch (err) {} }, t + 400);
+  };
+}
+
+/* ---------- modo creador ---------- */
+function panelCreador() {
+  if (!CREADOR) return;
+  document.getElementById('creador')?.remove();
+  const p = document.createElement('div'); p.id = 'creador';
+  p.innerHTML = `<button id="crT">${crAbierto ? 'Ocultar' : 'Modo creador'}</button>
+  <div class="${crAbierto ? '' : 'oculto'}">
+  <button id="crG">Capturar mi ubicación</button><button id="crC" class="oculto">Copiar</button><div id="crO" class="mono"></div>
+  <label><input type="checkbox" id="crS" ${S.simular ? 'checked' : ''}> Simular que estoy en el lugar</label>
+  <label>Ir a: <select id="crE">${CONFIG.etapas.map((e, i) => `<option value="${i}" ${i === S.etapa ? 'selected' : ''}>${i + 1}. ${esc(e.titulo)}</option>`).join('')}<option value="fin">Final</option></select></label>
+  <button id="crR">Resolver reto actual</button><button id="crX">Reiniciar todo</button></div>`;
+  document.body.appendChild(p);
+  let txt = '', confirma = false;
+  $('#crT').onclick = () => { crAbierto = !crAbierto; panelCreador(); };
+  $('#crG').onclick = async () => {
+    $('#crO').textContent = 'Buscando…';
+    try {
+      const q = await obtenerPosicion(), la = q.coords.latitude.toFixed(6), lo = q.coords.longitude.toFixed(6);
+      txt = `ubicacion: { lat: ${la}, lng: ${lo} },`;
+      $('#crO').textContent = `${txt}\nprecisión ±${Math.round(q.coords.accuracy)} m\n\n` + CONFIG.etapas.map((e, i) => `${i + 1}. ${e.titulo}: ${Math.round(distancia(+la, +lo, e.ubicacion.lat, e.ubicacion.lng))} m`).join('\n');
+      $('#crC').classList.remove('oculto');
+    } catch (err) { $('#crO').textContent = errorGeo(err); }
+  };
+  $('#crC').onclick = async () => { try { await navigator.clipboard.writeText(txt); $('#crC').textContent = 'Copiado'; } catch (err) { $('#crC').textContent = 'Selecciónalo a mano'; } };
+  $('#crS').onchange = ev => { S.simular = ev.target.checked; guardar(); };
+  $('#crE').onchange = ev => { Object.assign(S, { verificado: true, intro: false, fase: 'reto', terminado: ev.target.value === 'fin', inicioEtapa: Date.now() }); if (ev.target.value !== 'fin') S.etapa = +ev.target.value; guardar(); render(); };
+  $('#crR').onclick = () => { if (S.verificado && !S.terminado && S.fase === 'reto') { S.fase = 'destino'; guardar(); render(); } };
+  $('#crX').onclick = () => { if (!confirma) { confirma = true; $('#crX').textContent = '¿Seguro? Toca otra vez'; return; } const sim = S.simular; S = nuevo(); S.simular = sim; guardar(); render(); };
+}
+
+render();
+}
+</script>
+</body>
+</html>
